@@ -51,7 +51,8 @@ isa = {
     "rem" : 0x40,
     "remi" : 0x41,
     "coreid": 0x42,
-    "sync": 0x43
+    "sync": 0x43,
+    "pixel" : 0x44
 }
 
 diops = {"add","sub","and","or","xor","<<",">>","rol","ror","uml","udv","sml","sdv"}
@@ -148,7 +149,7 @@ def parse_operand(x):
     return value & 0xFFFF
 
 # code
-with open("../program.asm", "r") as file:
+with open("program.asm", "r") as file:
     for line in file:
         line = line.split("#")[0].split(";")[0]
         parts = line.replace(",", " ").split()
@@ -211,6 +212,13 @@ class Core:
             )
 
             self.zero_flag = (self.reg[dest] == 0)
+
+        if operation == "pixel":
+            x, y, r, g, b = operands
+
+            self.gpu.put_pixel(
+                x, y, r, g, b
+            )
 
         elif operation == "load":
             address, dest = operands
@@ -527,3 +535,5 @@ for core in gpu.cores:
 
     for r in "abcdefgh":
         print(r, core.reg[r])
+
+display(gpu)
