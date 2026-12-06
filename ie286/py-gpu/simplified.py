@@ -1,3 +1,5 @@
+import pygame
+
 reg={k:0 for k in "abcdefghijklmnop"};reg_codes={k:i for i,k in enumerate(reg)}
 
 # memory
@@ -78,11 +80,11 @@ def ALU(x, y, operation):
     elif operation == ">>":
         return x >> y
     elif operation == "rol":
-        y %= 8
-        return ((x << y) | (x >> (8 - y))) & 0xFFFF
+        y %= 16
+        return ((x << y) | (x >> (16 - y))) & 0xFFFF
     elif operation == "ror":
-        y %= 8
-        return ((x >> y) | (x << (8 - y))) & 0xFFFF
+        y %= 16
+        return ((x >> y) | (x << (16 - y))) & 0xFFFF
     elif operation == "uml":
         return (x * y) & 0xFFFF
     elif operation == "udv":
@@ -184,8 +186,9 @@ def read_instruction(address):
     return instruction_memory[address]
 
 class Core:
-    def __init__(self, core_id):
+    def __init__(self, core_id, gpu):
         self.id = core_id
+        self.gpu = gpu
 
         self.reg={k:0 for k in "abcdefghijklmnop"}
 
@@ -207,6 +210,53 @@ class Core:
                 "not"
             )
 
+            self.zero_flag = (self.reg[dest] == 0)
+
+        elif operation == "load":
+            address, dest = operands
+
+            self.reg[dest] = self.gpu.memory[address] & 0xFFFF
+
+            self.zero_flag = (self.reg[dest] == 0)
+
+        elif operation == "store":
+            src, address = operands
+
+            self.gpu.memory[address] = self.reg[src] & 0xFFFF
+
+            self.zero_flag = (self.reg[src] == 0)
+
+        elif operation == "mov":
+            src, dest = operands
+
+            self.reg[dest] = self.reg[src]
+
+        elif operation == "addi":
+            dest, value = operands
+
+            self.reg[dest] = ALU(
+                self.reg[dest],
+                value,
+                "add"
+            )
+
+            self.zero_flag = (self.reg[dest] == 0)
+
+        elif operation == "subi":
+            dest, value = operands
+
+            self.reg[dest] = ALU(
+                self.reg[dest],
+                value,
+                "sub"
+            )
+
+            self.zero_flag = (self.reg[dest] == 0)
+
+        elif operation == "loadi":
+            dest, value = operands
+
+            self.reg[dest] = value & 0xFFFF
             self.zero_flag = (self.reg[dest] == 0)
 
         elif operation == "clr":
@@ -389,8 +439,12 @@ class Core:
 
 class GPU:
     def __init__(self, core_count):
+        self.memory = [0] * 256
+        self.width = 640
+        self.height = 480
+        self.framebuffer = [0] * (self.width * self.height)
         self.cores = [
-            Core(i) for i in range(core_count)
+            Core(i, self) for i in range(core_count)
         ]
         self.waiting = set()
     def step(self):
@@ -413,6 +467,53 @@ class GPU:
                 return
 
         raise RuntimeError(f"maximum step count exceeded: ({max_steps})")
+    def put_pixel(self, x, y, r, g, b):
+        if not (0 <= x < self.width and 0 <= y < self.height):
+            return
+        color = (
+            (r & 0xFF) << 24 |
+            (g & 0xFF) << 16 |
+            (b & 0xFF) << 8 |
+            255
+        )
+        self.framebuffer[y * self.width + x] = color
+
+def display(gpu):
+    pygame.init()
+
+    screen = pygame.display.set_mode(
+        (gpu.width, gpu.height)
+    )
+
+    clock = pygame.time.Clock()
+
+    running = True
+
+    while running:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+
+        surface = pygame.Surface(
+            (gpu.width, gpu.height)
+        )
+
+        for y in range(gpu.height):
+            for x in range(gpu.width):
+                color = gpu.framebuffer[y * gpu.width + x]
+
+                r = (color >> 24) & 0xFF
+                g = (color >> 16) & 0xFF
+                b = (color >> 8) & 0xFF
+
+                surface.set_at((x, y), (r, g, b))
+
+        screen.blit(surface, (0, 0))
+
+        pygame.display.flip()
+        clock.tick(60)
+
+    pygame.quit()
 
 # gpu instance
 gpu = GPU(4)
