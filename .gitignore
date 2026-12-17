@@ -4,3 +4,7 @@ __pycache__/
 .vscode/
 .ruby-lsp/
 py-port/cpu.log
+collatz.js
+collatz.py
+mover.py
+number.txt
