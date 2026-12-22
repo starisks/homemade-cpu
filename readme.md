@@ -4,4 +4,6 @@ This is my CPU emulator, i don't know why. I just want it to exist on as much pr
 ## Krypton One
 This is the original version with 21 ports. Its an 8 bit CPU. But i felt it was too small, modern computers use x64 or x86. So i decided to make Cryo x16
 ## Cryo x16
-This is the 16 bit CPU, it has 19 ports. It can do what a 16 bit CPU does, but it does not have WORD instructions. Because i haven't made it. I will still be working on this 
+This is the 16 bit CPU, it has 19 ports. It can do what a 16 bit CPU does, but it does not have WORD instructions. Because i haven't made it. I will still be working on this
+## Atlas
+This is the 32 bit CPU. Still on developement.
