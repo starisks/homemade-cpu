@@ -42,21 +42,23 @@ struct ExecuteResult {
     std::string kind;
     int target;
 };
-std::array<int, 8> reg{};
-std::array<std::string, 8> reg_names = {
-    "a", "b", "c", "d", "e", "f", "g", "h"
-};
-std::unordered_map<std::string, int> reg_codes = {
-    {"a", 0},
-    {"b", 1},
-    {"c", 2},
-    {"d", 3},
-    {"e", 4},
-    {"f", 5},
-    {"g", 6},
-    {"h", 7}
-};
-std::array<uint8_t, 256> memory{};
+std::array<int, 16> reg{};
+std::array<std::string, 16> reg_names = [] {
+    std::array<std::string, 16> names;
+    for (int i = 0; i < 16; i++) {
+        names[i] = std::string(1, 'a' + i);
+    }
+    return names;
+}();
+std::unordered_map<std::string, int> reg_codes = [] {
+    std::unordered_map<std::string, int> codes;
+
+    for (int i = 0; i < 16; i++) {
+        codes[std::string(1, 'a' + i)] = i;
+    }
+    return codes;
+}();
+std::array<uint16_t, 256> memory{};
 std::vector<Instruction> instruction_memory;
 std::unordered_map<std::string, int> isa = {
     {"add", 0x00},
@@ -81,9 +83,9 @@ std::unordered_map<std::string, int> isa = {
 int ALU(int x, int y, int operation) {
     switch (operation) {
         case 0x00:
-            return (x + y) & 0xFF;
+            return (x + y) & 0xFFFFFFFF;
         case 0x01:
-            return (x - y) & 0xFF;
+            return (x - y) & 0xFFFFFFFF;
         case 0x03:
             return (x & y);
         case 0x04:
@@ -98,13 +100,13 @@ int ALU(int x, int y, int operation) {
                 return (x / y);
             }
         case 0x10:
-            return (x * y) & 0xFF;
+            return (x * y) & 0xFFFFFFFF;
         case 0x11:
             if (y == 0) {
                 throw std::invalid_argument("division by zero");
             }
             else {
-                return (x / y) & 0xFF;
+                return (x / y) & 0xFFFFFFFF;
             }
         case 0x12:
             return (x ^ y);
@@ -130,7 +132,7 @@ Instruction encode(
         }
         else if (operand.type == OperandType::INT) {
             int value = std::stoi(operand.value);
-            if (!(0 <= value && value <= 0xFF)) {
+            if (!(0 <= value && value <= 0xFFFFFFFF)) {
                 throw std::invalid_argument("invalid address");
             }
             EncodedOperand encoded_operand;
@@ -307,7 +309,7 @@ int main() {
         }
         else if (operation == "neg") {
             EncodedOperand dest = operands[0];
-            reg[dest.value] = (-(reg[dest.value])) & 0xFF;
+            reg[dest.value] = (-(reg[dest.value])) & 0xFFFFFFFF;
             zero_flag = (reg[dest.value] == 0);
         }
         return {

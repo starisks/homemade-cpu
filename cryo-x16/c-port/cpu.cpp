@@ -74,7 +74,7 @@ std::unordered_map<std::string, int> reg_codes = [] {
 }();
 
 // mem
-std::array<uint8_t, 256> memory{};
+std::array<uint16_t, 256> memory{};
 std::vector<Instruction> instruction_memory;
 
 

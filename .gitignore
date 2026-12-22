@@ -3,4 +3,4 @@ Gemfile.lock
 __pycache__/
 .vscode/
 .ruby-lsp/
-py-port/cpu.log
+krypton-one/py-port/cpu.log

@@ -10,7 +10,7 @@ const reg_codes = Object.fromEntries([...'abcdefghijklmnop'].map((c, i) => [c, i
 // mem
 let memory = new Uint16Array(256);
 let instruction_memory = []
-let mask = maskFF
+let mask = 0xFFFF
 
 // instruction set
 let isa = {
