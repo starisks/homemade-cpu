@@ -966,7 +966,7 @@ public class Assembler : global::haxe.lang.HxObject {
 							{
 								int v = ( _g4 as global::Token_Num ).v;
 								{
-									if (( ( v < 0 ) || ( v > 65535 ) )) {
+									if (( ( v < 0 ) || ( v > 4294967295L ) )) {
 										throw ((global::System.Exception) (global::haxe.Exception.thrown(global::haxe.lang.Runtime.concat("ValueError: invalid address ", global::haxe.lang.Runtime.toString(v)))) );
 									}
 									

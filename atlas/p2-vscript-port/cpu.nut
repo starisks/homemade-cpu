@@ -95,12 +95,12 @@ function alu(x, y, operation) {
         return (x >> y)
     }
     else if (operation == "rol") {
-        y %= 16
-        return ((x << y) | (x >> (16 - y))) & 0xFFFFFFFF
+        y %= 32
+        return ((x << y) | (x >> (32 - y))) & 0xFFFFFFFF
     }
     else if (operation == "ror") {
-        y %= 16
-        return ((x >> y) | (x << (16 - y))) & 0xFFFFFFFF
+        y %= 32
+        return ((x >> y) | (x << (32 - y))) & 0xFFFFFFFF
     }
     else if (operation == "uml") {
         return (x * y) & 0xFFFFFFFF

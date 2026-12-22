@@ -72,11 +72,11 @@ function alu(x, y, operation)
     elseif (operation == ">>") then
         return (x >> y)
     elseif (operation == "rol") then
-        y = y % 16
-        return ((x << y) | (x >> (16 - y))) & 0xFFFFFFFF
+        y = y % 32
+        return ((x << y) | (x >> (32 - y))) & 0xFFFFFFFF
     elseif (operation == "ror") then
-        y = y % 16
-        return ((x >> y) | (x << (16 - y))) & 0xFFFFFFFF
+        y = y % 32
+        return ((x >> y) | (x << (32 - y))) & 0xFFFFFFFF
     elseif (operation == "uml") then
         return (x * y) & 0xFFFFFFFF
     elseif (operation == "udv") then

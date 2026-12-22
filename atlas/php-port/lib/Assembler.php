@@ -207,7 +207,7 @@ class Assembler {
 				#Main.hx:281: characters 26-27
 				$v = $_g2->params[0];
 				#Main.hx:282: characters 21-51
-				if (($v < 0) || ($v > 65535)) {
+				if (($v < 0) || ($v > 4294967295)) {
 					#Main.hx:282: characters 46-51
 					throw HaxeException::thrown("ValueError: invalid address " . ($v??'null'));
 				}

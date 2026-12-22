@@ -382,7 +382,7 @@ public class Assembler extends haxe.lang.HxObject
 							//line 281 "/home/voxelas/Desktop/Voxl_ie286/atlas/haxe-perfected/Main.hx"
 							{
 								//line 282 "/home/voxelas/Desktop/Voxl_ie286/atlas/haxe-perfected/Main.hx"
-								if (( ( v < 0 ) || ( v > 65535 ) )) 
+								if (( ( v < 0 ) || ( v > 0xFFFFFFFFL ) )) 
 								{
 									//line 282 "/home/voxelas/Desktop/Voxl_ie286/atlas/haxe-perfected/Main.hx"
 									throw ((java.lang.RuntimeException) (haxe.Exception.thrown(( "ValueError: invalid address " + v ))) );
