@@ -1,19 +1,3 @@
-/**
- * Haxe port of the Python 16-bit CPU simulator / assembler.
- *
- * Structure mirrors the original Python module:
- *   - Isa        : register names, opcode table, diops set, signed8 and ALU
- *   - Assembler  : operand parsing, encode / decode, /program.asm loader
- *   - Cpu        : register file, execution, fetch / step / run
- *   - Main       : assembles the program, runs the CPU, prints registers a..h
- *
- * Build / run (sys target required because the program is read from disk):
- *   haxe -cp src -main Main -python out/main.py && python3 out/main.py
- *   (any sys target works: -neko, -hl, -cpp, -java, -cs)
- */
-
-import sys.io.File;
-
 // ---------------------------------------------------------------------------
 // Shared types
 // ---------------------------------------------------------------------------
@@ -330,9 +314,8 @@ class Assembler {
     }
 
     /** Reads the program file and builds instruction memory (module-level code in Python). */
-    public static function assemble(path:String):Array<Instr> {
+    public static function assembleContent(content:String):Array<Instr> {
         var instructionMemory:Array<Instr> = [];
-        var content = File.getContent(path);
 
         for (line in content.split("\n")) {
             var code = line.split("#")[0].split(";")[0];
@@ -586,14 +569,21 @@ class Cpu {
 
 class Main {
     static function main():Void {
-        var program = Assembler.assemble("/program.asm");
+        #if flash
+        var content = "loadi a, 10\nloadi b, 20\nadd a, b\nhalt";
+        #else
+        var content = sys.io.File.getContent("/program.asm");
+        #end
+
+        var program = Assembler.assembleContent(content);
 
         var cpu = new Cpu(program);
         cpu.run();
 
-        Sys.println("register data:");
+        trace("register data:");
+
         for (i in 0...8) {
-            Sys.println(Std.string(cpu.reg.get(Isa.REG_NAMES.charAt(i))));
+            trace(cpu.reg.get(Isa.REG_NAMES.charAt(i)));
         }
     }
 }
