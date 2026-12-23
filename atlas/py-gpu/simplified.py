@@ -230,7 +230,7 @@ class Core:
             src, address = operands
 
             self.gpu.memory[address] = self.reg[src] & 0xFFFFFFFF
-
+        
             self.zero_flag = (self.reg[src] == 0)
 
         elif operation == "mov":

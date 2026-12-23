@@ -60,7 +60,7 @@ def signed32(x):
     return x
 
 def ALU(x, y, operation):
-    if operation == "add":
+    if operation == "add": 
         return (x + y) & 0xFFFFFFFF
     elif operation == "sub":
         return (x - y) & 0xFFFFFFFF
@@ -145,13 +145,14 @@ def parse_operand(x):
     return value & 0xFFFFFFFF
 
 # code
-with open("~/Desktop/Voxl_ie286/atlas/program.asm", "r") as file:
+with open("/home/voxelas/Desktop/Voxl_ie286/atlas/py-port/program.asm", "r") as file:
     for line in file:
         line = line.split("#")[0].split(";")[0]
         parts = line.replace(",", " ").split()
 
         if parts:
-            parts = [parse_operand(x) for x in parts]
+            parts = [parse_operand(x) for x in parts] # berarti kan for x in parts : parts itu sm dengan parse_operand(x)
+            # parts = ["a","b"], x
 
             instruction_memory.append(encode(*parts))
 

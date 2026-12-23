@@ -5,6 +5,11 @@
 #include <cstdint>
 #include <vector>
 #include <stdexcept>
+#include <fstream>
+#include <stdexcept>
+#include <sstream>
+#include <algorithm>
+#include <stack>
 
 // misc variables
 constexpr std::uint32_t mask = 0xFFFFFFFFu;
@@ -81,77 +86,136 @@ std::vector<Instruction> instruction_memory;
 
 // instruction set
 std::unordered_map<std::string, int> isa = {
-    {"add", 0x00},
-    {"sub", 0x01},
-    {"halt", 0x02},
-    {"and", 0x03},
-    {"or", 0x04},
-    {"nop", 0x05},
-    {"inc", 0x06},
-    {"dec", 0x07},
-    {"uml", 0x08},
-    {"udv", 0x09},
-    {"sml", 0x10},
-    {"sdv", 0x11},
-    {"xor", 0x12},
-    {"not", 0x13},
-    {"clr", 0x14},
-    {"neg", 0x15},
-    {"branch", 0x16},
-    {"jmp", 0x17}
+    {"add" , 0x00},
+    {"sub" , 0x01},
+    {"load" , 0x02},
+    {"and" , 0x05},
+    {"halt" , 0x04},
+    {"or" , 0x06},
+    {"xor" , 0x07},
+    {"not" , 0x08},
+    {"<<" , 0x09},
+    {">>" , 0x10},
+    {"mov" , 0x11},
+    {"clr" , 0x12},
+    {"inc" , 0x13},
+    {"dec" , 0x14},
+    {"nop" , 0x15},
+    {"loadi" , 0x16},
+    {"addi" , 0x17},
+    {"subi" , 0x18},
+    {"jmp" , 0x19},
+    {"loop" , 0x20},
+    {"rol" , 0x21},
+    {"ror" , 0x22},
+    {"call" , 0x23},
+    {"ret" , 0x24},
+    {"branch" , 0x25},
+    {"uml" , 0x26},
+    {"udv" , 0x27},
+    {"sml" , 0x28},
+    {"sdv" , 0x29},
+    {"neg" , 0x30},
+    {"andi" , 0x31},
+    {"andn" , 0x32},
+    {"ori" , 0x33},
+    {"xori" , 0x34},
+    {"orn" , 0x35},
+    {"xnor" , 0x36},
+    {"sh1add" , 0x37},
+    {"sh2add" , 0x38},
+    {"sh3add" , 0x39},
+    {"rem" , 0x40},
+    {"remi" , 0x41}
 };
+
+std::int32_t signed32(std::uint32_t x) {
+    if (x & 0x80000000u) {
+        return static_cast<std::int32_t>(
+            static_cast<std::int64_t>(x) - 0x100000000LL
+        );
+    }
+    return static_cast<std::int32_t>(x);
+}
 
 // alu
-std::uint32_t ALU(std::uint32_t x, std::uint32_t y, int operation) {
-    switch (operation) {
-        case 0x00:
-            return (x + y) & mask;
-        case 0x01:
-            return (x - y) & mask;
-        case 0x03:
-            return (x & y);
-        case 0x04:
-            return (x | y);
-        case 0x08:
-            return (x * y);
-        case 0x09:
-            if (y == 0) {
-                throw std::invalid_argument("division by zero");
-            }
-            else {
-                return (x / y);
-            }
-        case 0x10: {
-            std::int64_t a = static_cast<std::int32_t>(x);
-            std::int64_t b = static_cast<std::int32_t>(y);
-
-            return static_cast<std::uint32_t>(a * b);
-        }
-        case 0x11: {
-            if (y == 0)
-                throw std::invalid_argument("division by zero");
-
-            std::int32_t a = static_cast<std::int32_t>(x);
-            std::int32_t b = static_cast<std::int32_t>(y);
-
-            if (a == INT32_MIN && b == -1)
-                return 0x80000000u;
-
-            return static_cast<std::uint32_t>(a / b);
-        }
-        case 0x12:
-            return (x ^ y);
-        default:
-            return 0;
-        
+std::uint32_t ALU(std::uint32_t x, std::uint32_t y, std::string operation) {
+    if (operation == "add" || operation == "addi") {
+        return x + y & mask;
+    } 
+    else if (operation == "sub" || operation == "subi") {
+        return x - y & mask;
+    }
+    else if (operation == "and" || operation == "andi" || operation == "andn") {
+        return x & y;
+    }
+    else if (operation == "or" || operation == "ori" || operation == "orn") {
+        return x | y;
+    }
+    else if (operation == "xor" || operation == "xori" || operation == "xnor") {
+        return x ^ y;
+    }
+    else if (operation == "not") {
+        return ~x;
+    }
+    else if (operation == "<<") {
+        return x << y & mask;
+    }
+    else if (operation == ">>") {
+        return x >> y;
+    }
+    else if (operation == "rol") {
+        y %= 32;
+        return ((x << y) | (x >> (32 - y))) & mask;
+    }
+    else if (operation == "ror") {
+        y %= 32;
+        return ((x >> y) | (x << (32 - y))) & mask;
+    }
+    else if (operation == "uml") {
+        return x * y & mask;
+    }
+    else if (operation == "udv") {
+        if (y == 0) {
+            throw "Zero division error"; 
+        };
+        return x / y;
+    }
+    else if (operation == "sml") {
+        x = signed32(x);
+        y = signed32(y);
+        return x * y & mask;
+    }
+    else if (operation == "sdv") {
+        if (y == 0) {
+            throw "Zero division error";
+        };
+        x = signed32(x);
+        y = signed32(y);
+        return x / y;
+    }
+    else if (operation == "rem") {
+        if (y == 0) {
+            throw std::runtime_error("Zero division error");
+        };
+        return x % y;
+    }
+    else {
+        throw "invalid instruction";
     }
 };
+// above declaration of parse_operand so encode can see it
+Operand parse_operand(const std::string& x);
 
 // dreaded encode
-Instruction encode(
-    const std::string& instruction,
-    const std::initializer_list<Operand>& operands
-) {
+Instruction encode(const std::vector<std::string>& parts) {
+    const std::string& instruction = parts[0];
+    std::vector<Operand> operands;
+
+    for (std::size_t i = 1; i < parts.size(); i++) {
+        operands.push_back(parse_operand(parts[i]));
+    }
+
     Instruction result;
     result.opcode = isa.at(instruction);
 
@@ -206,9 +270,39 @@ std::uint32_t get_operand_value(const EncodedOperand& operand) {
     throw std::invalid_argument("invalid operand type");
 };
 
-// encode is done. hex comprehension is not needed
-// cuz we are hardcoding instructions
-// decode
+// time for parse operand.
+Operand parse_operand(const std::string& x) {
+    if (reg_codes.contains(x)) {
+        return {OperandType::REGISTER, x};
+    }
+    std::string body = x;
+
+    while (!body.empty() && (body[0] == '+' || body[0] == '-')) {
+        body.erase(0, 1);
+    };
+    try {
+        size_t pos;
+        unsigned long long value;
+        if (body.starts_with("0x") || body.starts_with("0b") || body.starts_with("0o")) {
+            int base = 16;
+            if (body[1] == 'b') base = 2;
+            if (body[1] == 'o') base = 8;
+
+            value = std::stoull(x, &pos, 0);
+        } else {
+            value = std::stoull(x, &pos, 10);
+        }
+
+        if (pos != x.size() || value < -2147483648LL || value > 4294967295LL) {
+            throw std::invalid_argument("imm out of range");
+        }
+
+        return {OperandType::INT, std::to_string(value)};
+    } catch (const std::invalid_argument&) {
+        throw;
+    };
+}
+
 DecodedOperand decode(const Instruction& instruction) {
     int opcode = instruction.opcode;
     const auto& operands = instruction.operands;
@@ -241,191 +335,200 @@ Instruction read_instruction(const int address) {
 
 int main() {
     std::cout << "Hello C++!";
+    std::ifstream file("/home/voxelas/Desktop/Voxl_ie286/atlas/program.asm");
 
-    // code. append to instruction_memory. dont forget to encode
-    instruction_memory.push_back(
-        encode("add", {
-            {OperandType::REGISTER, "a"},
-            {OperandType::REGISTER, "b"}
-        })
-    );
+    if (!file.is_open()) {
+        throw std::runtime_error("failed to open program.asm");
+    }
+
+    std::string line;
+    std::string parts;
+
+    while (std::getline(file, line)) {
+        if (auto pos = line.find_first_of("#;"); pos != std::string::npos) {
+            line.erase(pos);
+        };
+
+        std::string s = line;
+        std::replace(s.begin(), s.end(), ',', ' ');
+
+        std::istringstream iss(s);
+        std::vector<std::string> parts;
+        for (std::string word; iss >> word; ) {
+            parts.push_back(word);
+        }
+
+        if (!parts.empty()) {
+            std::vector<Operand> operands;
+            for (const auto& part : parts) {
+                operands.push_back(parse_operand(part));
+            }
+            instruction_memory.push_back(encode(parts));
+        }
+    }
 
     int pc = 0;
     Instruction ir{};
     bool halted = false;
     bool zero_flag = false;
-    std::vector<std::string> stack;
+    std::stack<int> stack;
+
+    std::array diops = {"add","sub","and","or","xor","<<",">>","rol","ror","uml","udv","sml","sdv", "rem"};
+    std::array imm_diops = {"addi","subi","andi","ori","xori","remi"};
+    std::array notop = {"andn", "orn", "xnor"};
+    std::array shop = {"sh1add", "sh2add", "sh3add"};
 
     auto execute = [&](const std::string& operation, std::vector<EncodedOperand>& operands) ->  ExecuteResult {
-        if (operation == "add") {
-            const auto& dest = operands.at(0);
-            const auto& src = operands.at(1);
+        if (std::find(diops.begin(), diops.end(), operation) != diops.end()) {
+            const auto& dest = operands[0];
+            const auto& src = operands[1];
 
             reg[dest.value] = ALU(
                 reg[dest.value],
                 get_operand_value(src),
-                0x00
+                operation
             );
 
             zero_flag = (reg[dest.value] == 0);
         }
+        else if (std::find(shop.begin(), shop.end(), operation) != shop.end()) {
+            const auto& dest = operands[0];
+            const auto& src = operands[1];
+            const auto& src2 = operands[2];
 
-        else if (operation == "sub") {
-            const auto& dest = operands.at(0);
-            const auto& src = operands.at(1);
-
-            reg[dest.value] = ALU(
-                reg[dest.value],
-                get_operand_value(src),
-                0x01);
+            reg[dest.value] = (get_operand_value(src) << int(operation[2]) + get_operand_value(src2)) & 0xFFFFFFFF;
 
             zero_flag = (reg[dest.value] == 0);
         }
-
-        else if (operation == "halt") {
-            return {
-                ResultType::STRING,
-                false,
-                "halt"
-            };
-        }
-
-        else if (operation == "and") {
-            const auto& dest = operands.at(0);
-            const auto& src = operands.at(1);
+        else if (std::find(imm_diops.begin(), imm_diops.end(), operation) != imm_diops.end()) {
+            const auto& dest = operands[0];
+            const auto& value = operands[1];
 
             reg[dest.value] = ALU(
                 reg[dest.value],
-                get_operand_value(src),
-                0x03);
-
-            zero_flag = (reg[dest.value] == 0);
-        }
-
-        else if (operation == "or") {
-            const auto& dest = operands.at(0);
-            const auto& src = operands.at(1);
-
-            reg[dest.value] = ALU(
-                reg[dest.value],
-                get_operand_value(src),
-                0x04
+                get_operand_value(value),
+                operation
             );
 
             zero_flag = (reg[dest.value] == 0);
         }
+        else if (std::find(notop.begin(), notop.end(), operation) != notop.end()) {
+            const auto& dest = operands[0];
+            const auto& src = operands[1];
+            const auto& src2 = operands[2];
 
+            reg[dest.value] = ALU(
+                get_operand_value(src),
+                (~(get_operand_value(src2))),
+                operation
+            );
+
+            zero_flag = (reg[dest.value] == 0);
+        }
         else if (operation == "nop") {
             ;
         }
-
-        // todo :shit i forgot zero_flag
-
-        else if (operation == "inc") {
-            EncodedOperand dest = operands[0];
-
-            reg[dest.value] = reg[dest.value] + 1;
-
-            zero_flag = (reg[dest.value] == 0);
+        else if (operation == "halt") {
+            return { ResultType::STRING, false, "halt" };
         }
-
-        else if (operation == "dec") {
-            EncodedOperand dest = operands[0];
-
-            reg[dest.value] = reg[dest.value] -1;
-
-            zero_flag = (reg[dest.value] == 0);
+        else if (operation == "jmp") {
+            std::uint32_t target = get_operand_value(operands[0]);
+            return { ResultType::TUPLE, false, "", {}, "jump", static_cast<int>(target)};
         }
-        // todo sdv : all implemented in ALU  
-        else if (operation == "uml") {
-            const auto& dest = operands.at(0);
-            const auto& src = operands.at(1);
-
-            reg[dest.value] = ALU(
-                reg[dest.value],
-                get_operand_value(src),
-                0x08
-            );
-
-            zero_flag = (reg[dest.value] == 0);
+        else if (operation == "branch") {
+            std::uint32_t target = get_operand_value(operands[0]);
+            if (zero_flag == true) {
+                return { ResultType::TUPLE, false, "", {}, "jump", static_cast<int>(target)};
+            }
         }
-
-        else if (operation == "udv") {
-            const auto& dest = operands.at(0);
-            const auto& src = operands.at(1);
-
-            reg[dest.value] = ALU(
-                reg[dest.value],
-                get_operand_value(src),
-                0x09
-            );
-
-            zero_flag = (reg[dest.value] == 0);
-        }
-
-        else if (operation == "sml") {
-            const auto& dest = operands.at(0);
-            const auto& src = operands.at(1);
-
-            reg[dest.value] = ALU(
-                reg[dest.value],
-                get_operand_value(src),
-                0x10
-            );
-
-            zero_flag = (reg[dest.value] == 0);
-        }
-
-        else if (operation == "sdv") {
-            const auto& dest = operands.at(0);
-            const auto& src = operands.at(1);
-
-            reg[dest.value] = ALU(
-                reg[dest.value],
-                get_operand_value(src),
-                0x11
-            );
-
-            zero_flag = (reg[dest.value] == 0);
-        } 
-
-        else if (operation == "xor") {
-            const auto& dest = operands.at(0);
-            const auto& src = operands.at(1);
-
-            reg[dest.value] = ALU(
-                reg[dest.value],
-                get_operand_value(src),
-                0x12
-            );
-
-            zero_flag = (reg[dest.value] == 0);
-        }
-
         else if (operation == "not") {
-            EncodedOperand dest = operands[0];
+            const auto& dest =  operands[0];
 
-            reg[dest.value] = (~reg[dest.value]);
+            reg[dest.value] = (-reg[dest.value]) & mask;
 
             zero_flag = (reg[dest.value] == 0);
         }
+        else if (operation == "dec") {
+            const auto& dest = operands[0];
 
+            reg[dest.value] = reg[dest.value] - 1 & mask;
+
+            zero_flag = (reg[dest.value] == 0);
+        }
+        else if (operation == "inc") {
+            const auto& dest = operands[0];
+
+            reg[dest.value] = reg[dest.value] + 1 & mask;
+
+            zero_flag = (reg[dest.value] == 0);
+        }
+        else if (operation == "load") {
+            const auto& dest = operands[0];
+            const auto& src = operands[1];
+
+            reg[dest.value] = get_operand_value(src) & mask;
+
+            zero_flag = (reg[dest.value] == 0);
+        }
+        else if (operation == "loadi") {
+            const auto& dest = operands[0];
+            const auto& value = operands[1];
+
+            reg[dest.value] = get_operand_value(value) & mask;
+
+            zero_flag = (reg[dest.value] == 0);
+        }
+        else if (operation == "neg") {
+            const auto& dest = operands[0];
+
+            reg[dest.value] = -get_operand_value(dest) & mask;
+
+            zero_flag = (reg[dest.value] == 0);
+        }
         else if (operation == "clr") {
-            EncodedOperand dest = operands[0];
+            const auto& dest = operands[0];
 
             reg[dest.value] = 0;
 
             zero_flag = (reg[dest.value] == 0);
         }
+        else if (operation == "loop") {
+            const auto& dest = operands[0];
+            std::uint32_t address = get_operand_value(operands[1]);
 
-        else if (operation == "neg") {
-            EncodedOperand dest = operands[0];
+            reg[dest.value] = (get_operand_value(dest) - 1) & mask;
 
-            reg[dest.value] = (-(reg[dest.value])) & mask;
+            zero_flag = (reg[dest.value] == 0);
+
+            if (reg[dest.value] == 0) {
+                return { ResultType::TUPLE, false, "", {}, "jump", static_cast<int>(address)};
+            }
+        }
+        else if (operation == "call") {
+            std::uint32_t address = get_operand_value(operands[0]);
+
+            stack.push(pc + 1);
+
+            return { ResultType::TUPLE, false, "", {}, "jump", static_cast<int>(address)};
+        }
+        else if (operation == "ret") {
+            if (stack.empty()) {
+                throw std::runtime_error("stack is empty");
+            };
+
+            uint32_t return_address = stack.top();
+            stack.pop();
+
+            return { ResultType::TUPLE, false, "", {}, "jump", static_cast<int>(return_address)};
+        }
+        else if (operation == "mov") {
+            const auto& dest = operands[0];
+            const auto& src = operands[1];
+
+            reg[dest.value] = get_operand_value(src) & mask;
 
             zero_flag = (reg[dest.value] == 0);
         }
-
         return {
             ResultType::BOOL,
             false,
