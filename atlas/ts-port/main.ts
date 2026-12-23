@@ -129,7 +129,7 @@ function alu(x: number, y: number, operation: string) {
         if (y === 0) {
             throw "zero division error"
         }
-        return (signed32(x) / signed32(y)) & 0xFFFFFFFF
+        return Math.trunc(signed32(x) / signed32(y)) & 0xFFFFFFFF
     }
     else {
         throw "invalid operation"
