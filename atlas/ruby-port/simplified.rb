@@ -60,7 +60,7 @@ $diops = [
   "sml",
   "sdv"
 ]
-def signed8(x)
+def signed32(x)
   if (x & 0x80000000) != 0
     return x - 0x100000000
   end
@@ -97,16 +97,18 @@ def alu(x, y, operation)
     end
     return (x / y) & 0xFFFFFFFF
   elsif (operation == "sml")
-    x = signed8(x)
-    y = signed8(y)
+    x = signed32(x)
+    y = signed32(y)
     return (x * y) & 0xFFFFFFFF
   elsif (operation == "sdv")
-    x = signed8(x)
-    y = signed8(y)
+    x = signed32(x)
+    y = signed32(y)
     if (y == 0)
      raise ZeroDivisionError, "Zero division error"
     end
-    return (x / y)
+    q = x.abs / y.abs
+    q = -q if (x < 0) != (y < 0)
+    return q & 0xFFFFFFFF
   else
     return "invalid instruction"
   end
@@ -216,6 +218,7 @@ class CPU
     elsif (operation == 'dec')
       dest = operands[0]
       $reg[dest] = ($reg[dest] - 1) & 0xFFFFFFFF
+      @zero_flag = ($reg[dest] == 0)
     elsif (operation == 'nop')
     elsif (operation == 'jmp')
       address = operands[0]
@@ -318,10 +321,9 @@ class CPU
     if (result == 'halt')
       @halted = true
     elsif (result.is_a?(Array))
-      target = result
-
-      if !(0 <= target && target < $instruction_memory.size)
-        raise RuntimeError, "target is invalid"
+      kind, target = result
+      unless target.is_a?(Integer) && target.between?(0, $instruction_memory.size - 1)
+        raise RuntimeError, "#{kind} target is invalid : #{target}"
       end
       @pc = target
     else

@@ -76,11 +76,8 @@ const isa: Record<string, number> = {
 
 const diops: string[] = ["add","sub","and","or","xor","<<",">>","rol","ror","uml","udv","sml","sdv"]
 
-function signed8(x: number) : number {
-    if (x === 0x80000000) {
-        return x - 100000000
-    }
-    return x
+function signed32(x: number) : number {
+    return x | 0;
 }
 
 function alu(x: number, y: number, operation: string) {
@@ -110,11 +107,11 @@ function alu(x: number, y: number, operation: string) {
     }
     else if (operation === "ror") {
         y %= 32
-        return ((x >> y) | (x << (32 - y)))
+        return ((x >>> y) | (x << (32 - y)))
     }
     else if (operation === "rol") {
         y %= 32
-        return ((x << y) | (x >> (32 - y)))
+        return ((x << y) | (x >>> (32 - y)))
     }
     else if (operation === "uml") {
         return (x * y) & 0xFFFFFFFF
@@ -126,13 +123,13 @@ function alu(x: number, y: number, operation: string) {
         return (x / y) & 0xFFFFFFFF
     } 
     else if (operation === "sml") {
-        return (signed8(x) * signed8(y)) & 0xFFFFFFFF
+        return (signed32(x) * signed32(y)) & 0xFFFFFFFF
     }
     else if (operation === "sdv") {
         if (y === 0) {
             throw "zero division error"
         }
-        return (signed8(x) / signed8(y)) & 0xFFFFFFFF
+        return (signed32(x) / signed32(y)) & 0xFFFFFFFF
     }
     else {
         throw "invalid operation"
@@ -209,8 +206,6 @@ for (let line of source.split(/\r?\n/)) {
         instruction_memory.push(encode(instruction, ...operands.map(parse_asm_operand)))
     }
 }
-
-let decoded_operands: any = []
 
 function decode(instruction: Instruction) {
     const [opcode, operands] = instruction

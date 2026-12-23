@@ -118,7 +118,9 @@ def alu(x, y, operation)
     if (y == 0)
       raise ZeroDivisionError, "Zero division error"
     end
-    return (x / y) & 0xFFFFFFFF
+    q = x.abs / y.abs
+    q = -q if (x < 0) != (y < 0) 
+    return q & 0xFFFFFFFF
   else
     return "invalid instruction"
   end
@@ -258,6 +260,8 @@ class CPU
       dest = operands[0]
 
       $reg[dest] = ($reg[dest] - 1) & 0xFFFFFFFF
+
+      @zero_flag = ($reg[dest] == 0)
     elsif (operation == 'nop')
     elsif (operation == 'jmp')
       address = operands[0]

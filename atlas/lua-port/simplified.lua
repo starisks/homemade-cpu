@@ -43,10 +43,9 @@ isa = {
     sh2add = 0x30,
     sh3add = 0x31,
 }
-diops = {"add","sub","and","or","xor","<<",">>","rol","ror","uml","udv","sml","sdv"}
-function signed16(x)
-    if (x & 0x8000) ~= 0 then
-        return x - 0x10000
+function signed32(x)
+    if (x & 0x80000000) ~= 0 then
+        return x - 0x100000000
     end
     return x
 end
@@ -85,12 +84,12 @@ function alu(x, y, operation)
         end
         return x // y
     elseif (operation == "sml") then
-        x = signed16(x)
-        y = signed16(y)
+        x = signed32(x)
+        y = signed32(y)
         return (x * y) & 0xFFFFFFFF
     elseif (operation == "sdv") then
-        x = signed16(x)
-        y = signed16(y)
+        x = signed32(x)
+        y = signed32(y)
         if (y == 0) then
             error("division by zero")
         end
@@ -141,10 +140,10 @@ function parse_operand(x)
         return x
     end
     value = value * sign
-    if not (value <= -2147483648 or value >= 4294967295) then
+    if (value < -2147483648 or value > 4294967295) then
         error("imm out of range")
     end
-    return value % 256
+    return value % 0xFFFFFFFF
 end
 local file = assert(io.open("../program.asm", "r"))
 for line in file:lines() do
@@ -178,7 +177,7 @@ function decode(instruction)
                 end
             end
             table.insert(decoded_operands, reg_name)
-        elseif operand_type == "imm" thenf
+        elseif operand_type == "imm" then
             table.insert(decoded_operands, value)
         end
     end

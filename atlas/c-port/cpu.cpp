@@ -4,9 +4,10 @@
 #include <array>
 #include <cstdint>
 #include <vector>
+#include <stdexcept>
 
 // misc variables
-std::int32_t mask = 0xFFFFFFFF;
+constexpr std::uint32_t mask = 0xFFFFFFFFu;
 
 // something ig
 enum class OperandType {
@@ -17,7 +18,7 @@ enum class OperandType {
 
 struct EncodedOperand {
     std::string type;
-    int value;
+    std::uint32_t value;
 };
 
 struct Operand {
@@ -101,7 +102,7 @@ std::unordered_map<std::string, int> isa = {
 };
 
 // alu
-int ALU(int x, int y, int operation) {
+std::uint32_t ALU(std::uint32_t x, std::uint32_t y, int operation) {
     switch (operation) {
         case 0x00:
             return (x + y) & mask;
@@ -120,15 +121,24 @@ int ALU(int x, int y, int operation) {
             else {
                 return (x / y);
             }
-        case 0x10:
-            return (x * y) & mask;
-        case 0x11:
-            if (y == 0) {
+        case 0x10: {
+            std::int64_t a = static_cast<std::int32_t>(x);
+            std::int64_t b = static_cast<std::int32_t>(y);
+
+            return static_cast<std::uint32_t>(a * b);
+        }
+        case 0x11: {
+            if (y == 0)
                 throw std::invalid_argument("division by zero");
-            }
-            else {
-                return (x / y) & mask;
-            }
+
+            std::int32_t a = static_cast<std::int32_t>(x);
+            std::int32_t b = static_cast<std::int32_t>(y);
+
+            if (a == INT32_MIN && b == -1)
+                return 0x80000000u;
+
+            return static_cast<std::uint32_t>(a / b);
+        }
         case 0x12:
             return (x ^ y);
         default:
@@ -159,15 +169,17 @@ Instruction encode(
             }
         }
         else if (operand.type == OperandType::INT) {
-            int value = std::stoi(operand.value);
+            std::size_t pos = 0;
 
-            if (!(0 <= value && value <= mask)) {
-                throw std::invalid_argument("invalid address");
-            }
+            unsigned long long parsed = std::stoull(operand.value, &pos, 0);
+
+            if (pos != operand.value.size() || parsed > UINT32_MAX || operand.value.empty() || operand.value[0] == "-") {
+                throw std::invalid_argument("invalid imm");
+            };
 
             EncodedOperand encoded_operand;
             encoded_operand.type = "imm";
-            encoded_operand.value = std::stoi(operand.value);
+            encoded_operand.value = static_cast<std::uint32_t>(parsed);
 
             result.operands.push_back(encoded_operand);
         }
@@ -177,6 +189,22 @@ Instruction encode(
     }
     return result;
 }
+
+// fuck off i need to make a helper for execute()
+std::uint32_t get_operand_value(const EncodedOperand& operand) {
+    if (operand.type == "reg") {
+        if (operand.value >= reg.size()) {
+            throw std::invalid_argument("invalid register");
+        };
+        return reg[operand.value];
+    };
+
+    if (operand.type == "imm") {
+        return operand.value;
+    };
+
+    throw std::invalid_argument("invalid operand type");
+};
 
 // encode is done. hex comprehension is not needed
 // cuz we are hardcoding instructions
@@ -230,24 +258,25 @@ int main() {
 
     auto execute = [&](const std::string& operation, std::vector<EncodedOperand>& operands) ->  ExecuteResult {
         if (operation == "add") {
-            EncodedOperand dest = operands[0];
-            EncodedOperand src = operands[1];
-            
+            const auto& dest = operands.at(0);
+            const auto& src = operands.at(1);
+
             reg[dest.value] = ALU(
                 reg[dest.value],
-                reg[src.value],
-                0x00);
+                get_operand_value(src),
+                0x00
+            );
 
             zero_flag = (reg[dest.value] == 0);
         }
 
         else if (operation == "sub") {
-            EncodedOperand dest = operands[0];
-            EncodedOperand src = operands[1];
+            const auto& dest = operands.at(0);
+            const auto& src = operands.at(1);
 
             reg[dest.value] = ALU(
                 reg[dest.value],
-                reg[src.value],
+                get_operand_value(src),
                 0x01);
 
             zero_flag = (reg[dest.value] == 0);
@@ -262,25 +291,24 @@ int main() {
         }
 
         else if (operation == "and") {
-            EncodedOperand dest = operands[0];
-            EncodedOperand src = operands[1];
+            const auto& dest = operands.at(0);
+            const auto& src = operands.at(1);
 
             reg[dest.value] = ALU(
                 reg[dest.value],
-                reg[src.value],
-                0x03
-            );
+                get_operand_value(src),
+                0x03);
 
             zero_flag = (reg[dest.value] == 0);
         }
 
         else if (operation == "or") {
-            EncodedOperand dest = operands[0];
-            EncodedOperand src = operands[1];
+            const auto& dest = operands.at(0);
+            const auto& src = operands.at(1);
 
             reg[dest.value] = ALU(
                 reg[dest.value],
-                reg[src.value],
+                get_operand_value(src),
                 0x04
             );
 
@@ -310,12 +338,12 @@ int main() {
         }
         // todo sdv : all implemented in ALU  
         else if (operation == "uml") {
-            EncodedOperand dest = operands[0];
-            EncodedOperand src = operands[1];
+            const auto& dest = operands.at(0);
+            const auto& src = operands.at(1);
 
             reg[dest.value] = ALU(
                 reg[dest.value],
-                reg[src.value],
+                get_operand_value(src),
                 0x08
             );
 
@@ -323,12 +351,12 @@ int main() {
         }
 
         else if (operation == "udv") {
-            EncodedOperand dest = operands[0];
-            EncodedOperand src = operands[1];
+            const auto& dest = operands.at(0);
+            const auto& src = operands.at(1);
 
             reg[dest.value] = ALU(
                 reg[dest.value],
-                reg[src.value],
+                get_operand_value(src),
                 0x09
             );
 
@@ -336,12 +364,12 @@ int main() {
         }
 
         else if (operation == "sml") {
-            EncodedOperand dest = operands[0];
-            EncodedOperand src = operands[1];
+            const auto& dest = operands.at(0);
+            const auto& src = operands.at(1);
 
             reg[dest.value] = ALU(
                 reg[dest.value],
-                reg[src.value],
+                get_operand_value(src),
                 0x10
             );
 
@@ -349,12 +377,12 @@ int main() {
         }
 
         else if (operation == "sdv") {
-            EncodedOperand dest = operands[0];
-            EncodedOperand src = operands[1];
+            const auto& dest = operands.at(0);
+            const auto& src = operands.at(1);
 
             reg[dest.value] = ALU(
                 reg[dest.value],
-                reg[src.value],
+                get_operand_value(src),
                 0x11
             );
 
@@ -362,12 +390,12 @@ int main() {
         } 
 
         else if (operation == "xor") {
-            EncodedOperand dest = operands[0];
-            EncodedOperand src = operands[1];
+            const auto& dest = operands.at(0);
+            const auto& src = operands.at(1);
 
             reg[dest.value] = ALU(
                 reg[dest.value],
-                reg[src.value],
+                get_operand_value(src),
                 0x12
             );
 

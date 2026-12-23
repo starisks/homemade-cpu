@@ -73,7 +73,7 @@ def execute(operation, operands):
             "and"
         )
     elif operation == "not":
-        dest = operands
+        dest, = operands
         reg[dest] = ALU(
             reg[dest],
             0,

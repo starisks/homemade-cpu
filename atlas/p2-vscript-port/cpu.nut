@@ -62,9 +62,9 @@ diops <- {
     ["sdv"] = true
 }
 
-function signed8(x) {
+function signed32(x) {
     if (x & 0x80000000) {
-        return x - 4294967295
+        return x - 0x100000000
     }
     return x
 }
@@ -112,13 +112,13 @@ function alu(x, y, operation) {
         return (x / y)
     }
     else if (operation == "sml") {
-        x = signed8(x)
-        y = signed8(y)
+        x = signed32(x)
+        y = signed32(y)
         return (x * y) & 0xFFFFFFFF
     }
     else if (operation == "sdv") {
-        x = signed8(x)
-        y = signed8(y)
+        x = signed32(x)
+        y = signed32(y)
         if (y == 0) {
             throw "division by zero"
         }
@@ -175,7 +175,8 @@ function parseint(x) {
 // parse operand
 function parse_operand(x) {
     if (typeof(x) == "integer") {
-        if (!(value < -2147483648 || value > 4294967295)) throw "imm out of range"
+        if (x < -2147483648 || x > 4294967295) 
+            throw "imm out of range"
         return x & 0xFFFFFFFF
     }
     x = x.tolower()

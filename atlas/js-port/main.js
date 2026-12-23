@@ -5,7 +5,7 @@ const path = require("node:path")
 
 // registers
 let reg = Object.fromEntries([...'abcdefghijklmnopqrstuvwxyz{|}~()'].map(c => [c, 0]));
-const reg_codes = Object.fromEntries([...'abcdefghijklmnop'].map((c, i) => [c, i]));
+const reg_codes = Object.fromEntries([...'abcdefghijklmnopqrstuvwxyz{|}~()'].map((c, i) => [c, i]));
 
 // mem
 let memory = new Uint32Array(256);
@@ -64,10 +64,7 @@ let isa = {
 
 // signed integer
 function signed32(x) {
-    if (x & 0x80000000) {
-        return x - 0x10000000
-    }
-    return x
+    return x | 0;
 }
 
 // alu

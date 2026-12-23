@@ -1,6 +1,6 @@
 const fs = require("node:fs");
 let reg = Object.fromEntries([...'abcdefghijklmnopqrstuvwxyz{|}~()'].map(c => [c, 0]));
-let reg_codes = Object.assign({}, ...[...'abcdefghijklmnop'].map((c, i) => ({[c]: i})));
+let reg_codes = Object.assign({}, ...[...'abcdefghijklmnopqrstuvwxyz{|}~()'].map((c, i) => ({[c]: i})));
 let memory = new Uint32Array(256);
 let instruction_memory = []
 let isa = {
@@ -52,7 +52,7 @@ let isa = {
     "min" : 0x45
 }
 function signed16(x) {
-    if (x & 0x80000000) {return x - 0x100000000}
+    if (x & 0x80000000) {return x | 0}
     return x
 }
 function alu(x, y, operation) {

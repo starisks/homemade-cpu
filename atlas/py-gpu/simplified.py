@@ -3,7 +3,6 @@ import pygame
 reg={k:0 for k in "abcdefghijklmnopqrstuvwxyz{|}~()"};reg_codes={k:i for i,k in enumerate(reg)}
 
 # memory
-memory = [0] * 256
 instruction_memory = []
 
 # instruction set
@@ -58,7 +57,7 @@ isa = {
 diops = {"add","sub","and","or","xor","<<",">>","rol","ror","uml","udv","sml","sdv"}
 
 # signed integer
-def signed8(x):
+def signed32(x):
     if x & 0x80000000:
         return x - 0x100000000
     return x
@@ -94,13 +93,13 @@ def ALU(x, y, operation):
         
         return x // y   
     elif operation == "sml":
-        x = signed8(x)
-        y = signed8(y)
+        x = signed32(x)
+        y = signed32(y)
 
         return (x * y) & 0xFFFFFFFF
     elif operation == "sdv":
-        x = signed8(x)
-        y = signed8(y)
+        x = signed32(x)
+        y = signed32(y)
 
         if y == 0:
             raise ZeroDivisionError("error : division by zero")
@@ -191,7 +190,7 @@ class Core:
         self.id = core_id
         self.gpu = gpu
 
-        self.reg={k:0 for k in "abcdefghijklmnop"}
+        self.reg={k:0 for k in "abcdefghijklmnopqrstuvwxyz{|}~()"}
 
         self.pc = 0
         self.ir = None
@@ -463,7 +462,7 @@ class GPU:
 
             if core.waiting:
                 self.waiting.add(core.id)
-        if len(self.waiting) == len(self.cores):
+        if all(core.halted or core.id in self.waiting for core in self.cores):
             self.waiting.clear()
             for core in self.cores:
                 core.waiting = False

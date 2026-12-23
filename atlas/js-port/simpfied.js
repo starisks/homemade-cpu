@@ -1,12 +1,12 @@
 const fs = require("node:fs");
-let reg = Object.fromEntries([...'abcdefghijklmnop'].map(c => [c, 0]));
+let reg = Object.fromEntries([...'abcdefghijklmnopqrstuvwxyz{|}~()'].map(c => [c, 0]));
 const reg_codes = Object.fromEntries([...'abcdefghijklmnopqrstuvwxyz{|}~()'].map((c, i) => [c, i]));
 let memory = new Uint16Array(256);
 let instruction_memory = []
 let mask = 0xFFFFFFFF
 let isa = {"add" : 0x00,"sub" : 0x01,"load" : 0x02,"store" : 0x03,"halt" : 0x04,"and" : 0x05,"or" : 0x06,"xor" : 0x07,"not" : 0x08,"<<" : 0x09,">>" : 0x10,"mov" : 0x11,"clr" : 0x12,"inc" : 0x13,"dec" : 0x14,"nop" : 0x15,"loadi" : 0x16,"addi" : 0x17,"subi" : 0x18,"jmp" : 0x19,"loop" : 0x20,"rol" : 0x21,"ror" : 0x22,"call" : 0x23,"ret" : 0x24,"branch" : 0x25,"uml" : 0x26,"udv" : 0x27,"sml" : 0x28,"sdv" : 0x29,"neg" : 0x30,"andi" : 0x31,"andn" : 0x32,"ori" : 0x33,"xori" : 0x34,"orn" : 0x35,"xnor" : 0x36,"sh1add" : 0x37,"sh2add" : 0x38,"sh3add" : 0x39,"rem" : 0x40,"remi" : 0x41,"tst" : 0x42,"cmp" : 0x43,"max" : 0x44,"min" : 0x45}
 let diops = ["add", "sub", "and", "or", "xor", "<<", ">>","max", "min", "cmp", "rem","uml", "udv", "sml", "sdv"]
-function signed16(x) {if (x & 0x80000000) {return x - 0x100000000}return x}
+function signed16(x) {if (x & 0x80000000) {return x | 0}return x}
 function alu(x, y, operation) {
     if (operation == "add" || operation == "addi") {return (x + y) & mask
     } else if (operation == "sub" || operation == "subi") {return (x - y) & mask

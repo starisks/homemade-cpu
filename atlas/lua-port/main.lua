@@ -100,12 +100,12 @@ function alu(x, y, operation)
         end
         return x // y
     elseif (operation == "sml") then
-        x = signed16(x)
-        y = signed16(y)
+        x = signed32(x)
+        y = signed32(y)
         return (x * y) & 0xFFFFFFFF
     elseif (operation == "sdv") then
-        x = signed16(x)
-        y = signed16(y)
+        x = signed32(x)
+        y = signed32(y)
         if (y == 0) then
             error("division by zero")
         end
@@ -172,7 +172,7 @@ function parse_operand(x)
         error("imm out of range")
     end
 
-    return value % 256
+    return value % 0xFFFFFFFF
 end
 
 -- read file

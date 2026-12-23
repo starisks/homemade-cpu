@@ -1,5 +1,5 @@
 # reg
-reg={k:0 for k in "abcdefghijklmnopqrstuvwxyz"};reg_codes={k:i for i,k in enumerate(reg)}
+reg={k:0 for k in "abcdefghijklmnopqrstuvwxyz{|}~()"};reg_codes={k:i for i,k in enumerate(reg)}
 
 # memory
 memory = [0] * 256
@@ -54,7 +54,7 @@ isa = {
 diops = {"add","sub","and","or","xor","<<",">>","rol","ror","uml","udv","sml","sdv"}
 
 # signed integer
-def signed8(x):
+def signed32(x):
     if x & 0x80000000:
         return x - 0x100000000
     return x
@@ -90,13 +90,13 @@ def ALU(x, y, operation):
         
         return x // y   
     elif operation == "sml":
-        x = signed8(x)
-        y = signed8(y)
+        x = signed32(x)
+        y = signed32(y)
 
         return (x * y) & 0xFFFFFFFF
     elif operation == "sdv":
-        x = signed8(x)
-        y = signed8(y)
+        x = signed32(x)
+        y = signed32(y)
 
         if y == 0:
             raise ZeroDivisionError("error : division by zero")

@@ -46,7 +46,7 @@ isa = {
     "remi" : 0x41
 }
 diops = {"add","sub","and","or","xor","<<",">>","rol","ror","uml","udv","sml","sdv"}
-def signed8(x):
+def signed32(x):
     if x & 0x80000000:
         return x - 0x100000000
     return x
@@ -80,12 +80,12 @@ def ALU(x, y, operation):
             raise ZeroDivisionError("division by zero")
         return x // y   
     elif operation == "sml":
-        x = signed8(x)
-        y = signed8(y)
+        x = signed32(x)
+        y = signed32(y)
         return (x * y) & 0xFFFFFFFF
     elif operation == "sdv":
-        x = signed8(x)
-        y = signed8(y)
+        x = signed32(x)
+        y = signed32(y)
         if y == 0:
             raise ZeroDivisionError("error : division by zero")
         return int(x / y) & 0xFFFFFFFF
