@@ -200,7 +200,7 @@ function parse_asm_operand(x) {
 }
 
 // code
-const source = fs.readFileSync(path.join(__dirname, "..", "program.asm"), "utf-8")
+const source = fs.readFileSync("~/Desktop/Voxl_ie286/atlas/program.asm", "utf-8")
 
 for (let line of source.split(/\r?\n/)) {
     line = line.split("#")[0].split(";")[0]

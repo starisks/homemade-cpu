@@ -176,7 +176,7 @@ function parse_operand(x)
 end
 
 -- read file
-local file = assert(io.open("program.asm", "r"))
+local file = assert(io.open("~/Desktop/Voxl_ie286/atlas/program.asm", "r"))
 
 for line in file:lines() do
     line = (line:match("^[^#;]*") or ""):gsub(",", " ")

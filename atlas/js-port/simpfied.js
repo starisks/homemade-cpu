@@ -34,7 +34,7 @@ function parse_operand(x) {
     let value = Number(x.toLowerCase());
     if (!Number.isInteger(value) || value < -2147483648 || value > 4294967295) {throw "imm out of range" + value}return value & mask}
 function parse_asm_operand(x) {x = x.toLowerCase();if (Object.hasOwn(reg_codes, x)) {return x;};return parse_operand(x)}
-const source = fs.readFileSync("../program.asm", "utf-8")
+const source = fs.readFileSync("~/Desktop/Voxl_ie286/atlas/program.asm", "utf-8")
 for (let line of source.split(/\r?\n/)) {
     line = line.split("#")[0].split(";")[0]
     let parts = line.replaceAll(",", " ").trim().split(/\s+/);

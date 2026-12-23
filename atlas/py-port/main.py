@@ -145,7 +145,7 @@ def parse_operand(x):
     return value & 0xFFFFFFFF
 
 # code
-with open("/program.asm", "r") as file:
+with open("~/Desktop/Voxl_ie286/atlas/program.asm", "r") as file:
     for line in file:
         line = line.split("#")[0].split(";")[0]
         parts = line.replace(",", " ").split()

@@ -156,7 +156,7 @@ def parse_operand(x)
   end
   return value & 0xFFFFFFFF
 end
-File.foreach("../program.asm") do |line|
+File.foreach(File.join(__dir__, "~/Desktop/Voxl_ie286/atlas/program.asm")) do |line|
   line = line.split("#")[0].split(";")[0]
   parts = line.tr(",", ' ').split
   unless parts.empty?

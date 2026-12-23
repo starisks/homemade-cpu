@@ -101,7 +101,7 @@ def parse_operand(x):
     if not -2147483648 <= value <= 4294967295:
         raise ValueError(f"imm out of range {value}")    
     return value & 0xFFFFFFFF
-with open("arch.asm", "r") as file:
+with open("~/Desktop/Voxl_ie286/atlas/program.asm", "r") as file:
     for line in file:
         line = line.split("#")[0].split(';')[0]
         parts = line.replace(",", " ").split()

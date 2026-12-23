@@ -43,7 +43,7 @@ def E(x):
     except ve:return x
     if not -2147483648<=B<=4294967295:raise ve  
     return B&0xFFFFFFFF
-with open("arch.asm","r") as file:
+with open("~/Desktop/Voxl_ie286/atlas/program.asm","r") as file:
     for e in file:
         e=e.split("#")[0].split(';')[0]
         A=e.replace(","," ").split()
