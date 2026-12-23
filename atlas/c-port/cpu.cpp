@@ -173,7 +173,7 @@ Instruction encode(
 
             unsigned long long parsed = std::stoull(operand.value, &pos, 0);
 
-            if (pos != operand.value.size() || parsed > UINT32_MAX || operand.value.empty() || operand.value[0] == "-") {
+            if (pos != operand.value.size() || parsed > UINT32_MAX || operand.value.empty() || operand.value[0] == '-') {
                 throw std::invalid_argument("invalid imm");
             };
 
