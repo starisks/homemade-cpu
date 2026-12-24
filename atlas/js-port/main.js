@@ -17,7 +17,6 @@ let isa = {
     "add" : 0x00,
     "sub" : 0x01,
     "load" : 0x02,
-    "store" : 0x03,
     "halt" : 0x04,
     "and" : 0x05,
     "or" : 0x06,
@@ -25,7 +24,6 @@ let isa = {
     "not" : 0x08,
     "<<" : 0x09,
     ">>" : 0x10,
-    "mov" : 0x11,
     "clr" : 0x12,
     "inc" : 0x13,
     "dec" : 0x14,
@@ -56,10 +54,6 @@ let isa = {
     "sh3add" : 0x39,
     "rem" : 0x40,
     "remi" : 0x41,
-    "tst" : 0x42,
-    "cmp" : 0x43,
-    "max" : 0x44,
-    "min" : 0x45
 }
 
 // signed integer
@@ -69,19 +63,19 @@ function signed32(x) {
 
 // alu
 function alu(x, y, operation) {
-    if (operation == "add") {
+    if (operation == "add" || operation == "addi") {
         return (x + y) & mask
     }
-    else if (operation == "sub") {
+    else if (operation == "sub" || operation == "subi") {
         return (x - y) & mask
     }
-    else if (operation == "and") {
+    else if (operation == "and" || operation == "andi" || operation == "andn") {
         return (x & y)
     }
-    else if (operation == "or") {
+    else if (operation == "or" || operation == "ori" || operation == "orn") {
         return (x | y)
     }
-    else if (operation == "xor") {
+    else if (operation == "xor" || operation == "xori" || operation == "xnor") {
         return (x ^ y)
     }
     else if (operation == "not") {
@@ -242,6 +236,12 @@ function read_instruction(address) {
     return instruction_memory[address]
 }
 
+// instruction variables
+const diops = ["add","sub","and","or","xor","<<",">>","rol","ror","uml","udv","sml","sdv", "rem"];
+const imm_diops = ["addi","subi","andi","ori","xori","remi"];
+const notop = ["andn", "orn", "xnor"];
+const shop = ["sh1add", "sh2add", "sh3add"];
+
 // most classic CPU
 class CPU {
     constructor() {
@@ -252,40 +252,79 @@ class CPU {
         this.stack = []
     }
     execute(operation, operands) {
-        if (operation === "add") {
-            let [dest, src] = operands
-
-            reg[dest] = alu(
-                reg[dest], 
-                reg[src], 
-                "add"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "sub") {
-            let [dest, src] = operands
+        if (diops.contains(operation)) {
+            let [dest, src] = operands;
 
             reg[dest] = alu(
                 reg[dest],
                 reg[src],
-                "sub"
+                operation
             )
 
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "and") {
-            let [dest, src] = operands
+            this.zero_flag = (reg[dest] == 0);
+        } else if (imm_diops.contains(operation)) {
+            let [dest, value] = operands;
 
             reg[dest] = alu(
                 reg[dest],
-                reg[src],
-                "and"
+                value,
+                operation
             )
 
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "not") {
+            this.zero_flag = (reg[dest] == 0)
+        } else if (notop.contains(operation)) {
+            let [dest, src, src2] = operands
+
+            reg[dest] = alu(
+                reg[src],
+                (~(reg[src2])) & mask,
+                operation
+            )
+
+            this.zero_flag = (reg[dest] == 0)
+        } else if (shop.contains(operation)) {
+            let [dest, src, src2] = operands
+
+            reg[dest] = ((reg[src] << Number(operation[3])) + src2) & mask
+
+            this.zero_flag = (reg[dest] == 0)
+        } else if (operation == "clr") {
+            let [dest] = operands
+
+            reg[dest] = 0
+
+            this.zero_flag = (reg[dest] == 0)
+        } else if (operation == "inc") {
+            let [dest] = operands
+
+            reg[dest] += 1
+
+            this.zero_flag = (reg[dest] == 0)
+        } else if (operation == "dec") {
+            let [dest] = operands;
+
+            reg[dest] -= 1
+
+            this.zero_flag = (reg[dest] == 0)
+        } else if (operation == "nop") {
+            ;
+        } else if (operation == "neg") {
+            let [dest] = operands
+
+            reg[dest] = (-reg[dest])
+
+            this.zero_flag = (reg[dest] == 0)
+        } else if (operation == "branch") {
+            let [address] = operands
+
+            if (this.zero_flag) {
+                return ["jump", address]
+            }
+        } else if (operation == "jmp") {
+            let [address] = operands;
+
+            return ["jump", address]
+        } else if (operation == "not") {
             let [dest] = operands
 
             reg[dest] = alu(
@@ -294,129 +333,20 @@ class CPU {
                 "not"
             )
 
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "or") {
-            let [dest, src] = operands
-
-            reg[dest] = alu(
-                reg[dest],
-                reg[src],
-                "or"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "xor") {
-            let [dest, src] = operands
-
-            reg[dest] = alu(
-                reg[dest],
-                reg[src],
-                "xor"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "<<") {
-            let [dest, src] = operands
-
-            reg[dest] = alu(
-                reg[dest],
-                reg[src],
-                "<<"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === ">>") {
-            let [dest, src] = operands
-
-            reg[dest] = alu(
-                reg[dest],
-                reg[src],
-                ">>"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "mov") {
+            this.zero_flag = (reg[dest] == 0)
+        } else if (operation == "load") {
             let [dest, src] = operands
 
             reg[dest] = reg[src]
 
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "clr") {
-            let [dest] = operands
-
-            reg[dest] = 0
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "inc") {
-            let [dest] = operands
-
-            reg[dest] = (reg[dest] + 1) & mask
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "dec") {
-            let [dest] = operands
-
-            reg[dest] = (reg[dest] - 1) & mask
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "load") {
-            let [dest, address] = operands
-
-            reg[dest] = memory[address]
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "store") {
-            let [src, address] = operands
-
-            memory[reg[address]] = reg[src]
-        }
-        else if (operation === "nop") {
-        }
-        else if (operation === "loadi") {
+            this.zero_flag = (reg[dest] == 0)
+        } else if (operation == "loadi") {
             let [dest, value] = operands
 
             reg[dest] = value
 
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "addi") {
-            let [dest, value] = operands
-
-            reg[dest] = alu(
-                reg[dest],
-                value,
-                "add"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "subi") {
-            let [dest, value] = operands
-
-            reg[dest] = alu(
-                reg[dest],
-                value,
-                "sub"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "jmp") {
-            let [address] = operands
-
-            return (["jump", address])
-        }
-        else if (operation === "loop") {
+            this.zero_flag = (reg[dest] == 0)
+        } else if (operation == "loop") {
             let [dest, address] = operands
 
             reg[dest] = (reg[dest] - 1) & mask
@@ -424,256 +354,21 @@ class CPU {
             if (reg[dest] != 0) {
                 return ["loop", address]
             }
-        }
-        else if (operation === "rol") {
-            let [dest, src] = operands
-
-            reg[dest] = alu(
-                reg[dest],
-                reg[src],
-                "rol"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "ror") {
-            let [dest, src] = operands
-
-            reg[dest] = alu(
-                reg[dest],
-                reg[src],
-                "ror"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "call") {
+        } else if (operation == "call") {
             let [address] = operands
 
             this.stack.push(this.pc + 1)
+
             return ["jump", address]
-        }
-        else if (operation === "ret") {
-            if (this.stack.length === 0) {
+        } else if (operation == "ret") {
+            if (this.stack.lenght == 0) {
                 throw "stack is empty"
             }
 
             let return_address = this.stack.pop()
 
-            return ["jump", return_address]
-        }
-        else if (operation === "branch") {
-            let [address] = operands
-
-            if (this.zero_flag) {
-                return ["jump", address]
-            }
-        }
-        else if (operation === "uml") {
-            let [dest, src] = operands
-            
-            reg[dest] = alu(
-                reg[dest],
-                reg[src],
-                "uml"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "udv") {
-            let [dest, src] = operands
-
-            reg[dest] = alu(
-                reg[dest],
-                reg[src],
-                "udv"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "sml") {
-            let [dest, src] = operands
-
-            reg[dest] = alu(
-                reg[dest],
-                reg[src],
-                "sml"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "sdv") {
-            let [dest, src] = operands
-
-            reg[dest] = alu(
-                reg[dest],
-                reg[src],
-                "sdv"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "neg") {
-            let [dest] = operands
-
-            reg[dest] = (-reg[dest]) & mask
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "andi") {
-            let [dest, value] = operands
-
-            reg[dest] = alu(
-                reg[dest],
-                value,
-                "and"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "andn") {
-            let [dest, src, src2] = operands
-
-            reg[dest] = alu(
-                reg[src],
-                (~reg[src2]) & mask,
-                "and"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "ori") {
-            let [dest, value] = operands
-
-            reg[dest] = alu(
-                reg[dest],
-                value,
-                "or"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "xori") {
-            let [dest, value] = operands
-
-            reg[dest] = alu(
-                reg[dest],
-                value,
-                "xor"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "orn") {
-            let [dest, src, src2] = operands
-            
-            reg[dest] = alu(
-                reg[src],
-                (~reg[src2]) & mask,
-                "or"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "xnor") {
-            let [dest, src, src2] = operands
-
-            reg[dest] = alu(
-                reg[src],
-                (~reg[src2]) & mask,
-                "xor"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "sh1add") {
-            let [dest, src, src2] = operands
-
-            reg[dest] = (
-                (reg[src] << 1) + reg[src2]
-            ) & mask
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "sh2add") {
-            let [dest, src, src2] = operands
-
-            reg[dest] = ( 
-                (reg[src] << 2) + reg[src2]
-            ) & mask
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "sh3add") {
-            let [dest, src, src2] = operands
-
-            reg[dest] = (
-                (reg[src] << 3) + reg[src2]
-            ) & mask
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "remi") {
-            let [dest, value] = operands
-
-            if (value === 0) {
-                throw "division by zero"
-            }
-
-            reg[dest] = reg[dest] % value
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "tst") {
-            let [dest] = operands
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "max") {
-            let [dest, src] = operands
-
-            reg[dest] = alu(
-                reg[dest],
-                reg[src],
-                "max"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "min") {
-            let [dest, src] = operands
-
-            reg[dest] = alu(
-                reg[dest],
-                reg[src],
-                "min"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "cmp") {
-            let [dest, src] = operands
-
-            reg[dest] = alu(
-                reg[dest],
-                reg[src],
-                "cmp"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "rem") {
-            let [dest, src] = operands
-
-            reg[dest] = alu(
-                reg[dest],
-                reg[src],
-                "rem"
-            )
-
-            this.zero_flag = (reg[dest] === 0)
-        }
-        else if (operation === "halt") {
+            return ['jump', return_address]
+        } else if (operation == "halt") {
             return "halted"
         }
         return false
